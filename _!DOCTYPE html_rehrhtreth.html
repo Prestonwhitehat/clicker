@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YAHYE CLICKER - OMNIVERSE EDITION</title>
+    <style>
+        :root { --gold: #ffcc00; --neon: #00ffcc; --bg: #050505; --ruby: #ff0055; }
+        body { background: var(--bg); color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; overflow-x: hidden; user-select: none; }
+       
+        #header { text-align: center; padding: 20px; background: linear-gradient(180deg, #111 0%, transparent 100%); width: 100%; }
+        #branding { font-size: 3.5rem; color: var(--neon); text-shadow: 0 0 20px var(--neon); margin: 0; font-weight: 900; letter-spacing: -2px; font-style: italic; }
+
+        .dashboard { display: flex; gap: 30px; background: rgba(30, 30, 30, 0.8); backdrop-filter: blur(10px); padding: 20px 40px; border-radius: 50px; border: 1px solid #333; margin: 20px 0; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        .stat-item { text-align: center; }
+        .stat-item span { display: block; font-size: 0.75rem; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+        .stat-item b { font-size: 1.8rem; color: var(--gold); }
+
+        #main-layout { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; width: 95%; max-width: 1600px; padding-bottom: 50px; }
+       
+        #game-area { flex: 1.2; position: relative; display: flex; flex-direction: column; align-items: center; min-width: 400px; }
+       
+        #target-wrapper { position: relative; margin-top: 30px; transition: transform 0.05s; cursor: pointer; }
+        #target-wrapper:active { transform: scale(0.92); }
+        #click-target { width: 350px; height: 350px; border-radius: 50%; border: 6px solid var(--neon); box-shadow: 0 0 40px rgba(0,255,204,0.2); object-fit: cover; background: #111; }
+       
+        .image-tools { margin-top: 15px; display: flex; gap: 10px; }
+        .tool-btn { background: #222; border: 1px solid #444; color: #ccc; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; }
+        .tool-btn:hover { background: #333; border-color: var(--neon); }
+
+        #autoclick-toggle {
+            display: none;
+            margin-top: 20px;
+            padding: 12px 25px;
+            background: #222;
+            border: 2px solid var(--neon);
+            color: var(--neon);
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        #autoclick-toggle.active { background: var(--neon); color: #000; box-shadow: 0 0 20px var(--neon); }
+
+        .particle { position: absolute; pointer-events: none; animation: floatUp 0.8s ease-out forwards; font-weight: bold; font-size: 1.4rem; color: var(--neon); text-shadow: 0 0 5px #000; z-index: 100; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-120px) scale(0.8); } }
+
+        #shop-container { flex: 1; background: #0f0f0f; border-radius: 25px; padding: 20px; border: 1px solid #222; max-height: 80vh; display: flex; flex-direction: column; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+        .tab-btn { flex: 1; padding: 10px; background: #222; border: none; color: #fff; cursor: pointer; border-radius: 8px; font-weight: bold; font-size: 0.9rem; }
+        .tab-btn.active { background: var(--neon); color: #000; }
+
+        .upgrade-list { overflow-y: auto; flex-grow: 1; padding-right: 5px; }
+        .upgrade-card { background: #151515; margin-bottom: 10px; padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #252525; cursor: pointer; transition: 0.2s; }
+        .upgrade-card.locked { opacity: 0.4; filter: grayscale(1); cursor: not-allowed; }
+       
+        .opt-btn { background: #333; color: #fff; padding: 12px; border-radius: 8px; border: none; cursor: pointer; width: 100%; margin-top: 10px; font-weight: bold; }
+        .restart-btn { background: var(--ruby); color: #fff; padding: 15px; border-radius: 10px; text-align: center; cursor: pointer; font-weight: bold; margin-top: 20px; border: none; width: 100%; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <h1 id="branding">YAHYE CLICKER</h1>
+    </div>
+
+    <div class="dashboard">
+        <div class="stat-item"><span>Banked</span><b id="score">0</b></div>
+        <div class="stat-item"><span>PPC</span><b id="ppc">1</b></div>
+        <div class="stat-item"><span>PPS</span><b id="pps">0</b></div>
+    </div>
+
+    <div id="main-layout">
+        <div id="game-area">
+            <div id="target-wrapper" onclick="handleClick(event)">
+                <img id="click-target" src="https://kmh4u5fweu3mcmvhuit.edgeone.app/Screenshot%202026-01-12%201.21.58%20PM.png">
+            </div>
+           
+            <div class="image-tools">
+                <button class="tool-btn" onclick="document.getElementById('image-upload').click()">Upload Face</button>
+                <button class="tool-btn" onclick="resetFace()">Reset Face</button>
+            </div>
+            <input type="file" id="image-upload" style="display:none" accept="image/*" onchange="handleImageUpload(event)">
+
+            <button id="autoclick-toggle" onclick="toggleAutoClicker()">Auto Clicker: OFF</button>
+            <small id="unlock-hint" style="color:#555; margin-top:10px; text-align: center; width: 100%;"></small>
+        </div>
+
+        <div id="shop-container">
+            <div class="tabs">
+                <button class="tab-btn active" id="tab-up" onclick="switchTab('up')">Upgrades</button>
+                <button class="tab-btn" id="tab-stats" onclick="switchTab('stats')">Options</button>
+            </div>
+           
+            <div id="upgrade-view" class="upgrade-list"></div>
+           
+            <div id="stats-view" class="upgrade-list" style="display:none">
+                <div class="upgrade-card" style="cursor:default; flex-direction:column; align-items:flex-start">
+                    <b>Total Clicks: <span id="stat-clicks">0</span></b>
+                    <b>Life-time Points: <span id="stat-total">0</span></b>
+                </div>
+               
+                <h3 style="margin: 20px 0 10px 0; color: var(--neon)">Save Management</h3>
+                <button class="opt-btn" onclick="exportSave()">Export Encrypted Save (.txt)</button>
+                <button class="opt-btn" onclick="document.getElementById('save-import').click()">Import Save (.txt)</button>
+                <input type="file" id="save-import" style="display:none" accept=".txt" onchange="importSave(event)">
+               
+                <button class="restart-btn" onclick="restartGame()">FULL RESTART</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_IMG = "https://kmh4u5fweu3mcmvhuit.edgeone.app/Screenshot%202026-01-12%201.21.58%20PM.png";
+       
+        const THEMES = [
+            "Yahye's Poke", "Yahye's Smile", "Yahye's Wave", "Yahye's High Five", "Yahye's Handshake",
+            "Yahye's Hoodie", "Yahye's Shoes", "Yahye's Watch", "Yahye's Glasses", "Yahye's Backpack",
+            "Yahye's PC", "Yahye's Mouse", "Yahye's Keyboard", "Yahye's Stream", "Yahye's Mic",
+            "Yahye's Discord", "Yahye's Server", "Yahye's Fanbase", "Yahye's Merch Store", "Yahye's Billboard",
+            "Yahye's Mansion", "Yahye's Island", "Yahye's Private Jet", "Yahye's Yacht", "Yahye's Helicopter",
+            "Yahye's Gym", "Yahye's Restaurant", "Yahye's Skyscrapers", "Yahye's City", "Yahye's Country",
+            "Yahye's Satellite", "Yahye's Moon Base", "Yahye's Mars Colony", "Yahye's Space Station", "Yahye's Fleet",
+            "Yahye's Solar System", "Yahye's Dyson Sphere", "Yahye's Galaxy", "Yahye's Nebula", "Yahye's Pulsar",
+            "Yahye's Wormhole", "Yahye's Black Hole", "Yahye's Singularity", "Yahye's Energy Source", "Yahye's Dimension",
+            "Yahye's Multiverse", "Yahye's Reality", "Yahye's Timeline", "Yahye's Eternity", "Yahye's Aura",
+            "Yahye's Spirit", "Yahye's Legend", "Yahye's Legacy", "Yahye's Prophecy", "Yahye's Ancient Scroll",
+            "Yahye's Divine Glow", "Yahye's Infinite Wisdom", "Yahye's Astral Form", "Yahye's Godhood", "THE ULTIMATE YAHYE"
+        ];
+
+        function generateUpgrades() {
+            const ups = {};
+            for(let i=0; i<60; i++) {
+                let isPPC = i % 2 === 0;
+                ups['u' + (i+1)] = {
+                    name: THEMES[i],
+                    cost: Math.floor(15 * Math.pow(1.85, i)),
+                    lvl: 0,
+                    power: Math.floor((isPPC ? 2.8 : 1.5) * Math.pow(1.78, i)),
+                    type: isPPC ? 'ppc' : 'pps'
+                };
+            }
+            return ups;
+        }
+
+        let gameState = {
+            score: 0, total: 0, clicks: 0,
+            ppc: 1, pps: 0,
+            customImg: DEFAULT_IMG,
+            autoClicker: false,
+            upgrades: generateUpgrades()
+        };
+
+        function format(n) {
+            if (n >= 1e33) return (n/1e33).toFixed(2) + "Dc";
+            if (n >= 1e30) return (n/1e30).toFixed(2) + "No";
+            if (n >= 1e27) return (n/1e27).toFixed(2) + "Oc";
+            if (n >= 1e24) return (n/1e24).toFixed(2) + "Sp";
+            if (n >= 1e21) return (n/1e21).toFixed(2) + "Sx";
+            if (n >= 1e18) return (n/1e18).toFixed(2) + "Qi";
+            if (n >= 1e15) return (n/1e15).toFixed(2) + "Qa";
+            if (n >= 1e12) return (n/1e12).toFixed(2) + "T";
+            if (n >= 1e9) return (n/1e9).toFixed(2) + "B";
+            if (n >= 1e6) return (n/1e6).toFixed(2) + "M";
+            return Math.floor(n).toLocaleString();
+        }
+
+        function exportSave() {
+            const data = btoa(JSON.stringify(gameState));
+            const blob = new Blob([data], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `YahyeClicker_OmniSave.txt`;
+            a.click();
+        }
+
+        function importSave(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    gameState = JSON.parse(atob(ev.target.result));
+                    save();
+                    location.reload();
+                } catch(err) { alert("Invalid Save File!"); }
+            };
+            reader.readAsText(file);
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                gameState.customImg = event.target.result;
+                document.getElementById('click-target').src = gameState.customImg;
+                save();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetFace() {
+            gameState.customImg = DEFAULT_IMG;
+            document.getElementById('click-target').src = DEFAULT_IMG;
+            save();
+        }
+
+        function handleClick(e) {
+            gameState.score += gameState.ppc;
+            gameState.total += gameState.ppc;
+            gameState.clicks++;
+            spawnParticle(e.clientX, e.clientY, gameState.ppc);
+            updateUI();
+        }
+
+        function spawnParticle(x, y, val) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = x + 'px'; p.style.top = y + 'px';
+            p.innerHTML = `+${format(val)}`;
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 800);
+        }
+
+        function buy(id) {
+            const up = gameState.upgrades[id];
+            if (gameState.score >= up.cost) {
+                gameState.score -= up.cost;
+                up.lvl++;
+                if (up.type === 'ppc') gameState.ppc += up.power;
+                else gameState.pps += up.power;
+                up.cost = Math.floor(up.cost * 1.55);
+                save();
+                updateUI();
+            }
+        }
+
+        function restartGame() {
+            if(confirm("FULL RESET? EVERYTHING WILL BE WIPED!")) {
+                localStorage.removeItem('yahye_themed_save');
+                location.reload();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('score').innerText = format(gameState.score);
+            document.getElementById('ppc').innerText = format(gameState.ppc);
+            document.getElementById('pps').innerText = format(gameState.pps);
+            document.getElementById('stat-clicks').innerText = gameState.clicks.toLocaleString();
+            document.getElementById('stat-total').innerText = format(gameState.total);
+            document.getElementById('click-target').src = gameState.customImg;
+
+            const btn = document.getElementById('autoclick-toggle');
+            const hint = document.getElementById('unlock-hint');
+           
+            // STRICT 1000 CLICK LOCK
+            if (gameState.clicks >= 1000) {
+                btn.style.display = 'block';
+                hint.style.display = 'none';
+                btn.innerText = `Auto Clicker: ${gameState.autoClicker ? "ON" : "OFF"}`;
+                btn.className = gameState.autoClicker ? "active" : "";
+            } else {
+                btn.style.display = 'none';
+                gameState.autoClicker = false; // Force off if below 1k
+                hint.style.display = 'block';
+                hint.innerText = `Unlock Auto Clicker: ${gameState.clicks.toLocaleString()}/1,000 Total Clicks`;
+            }
+            renderShop();
+        }
+
+        function renderShop() {
+            const container = document.getElementById('upgrade-view');
+            container.innerHTML = '';
+            Object.keys(gameState.upgrades).forEach(id => {
+                const up = gameState.upgrades[id];
+                const card = document.createElement('div');
+                card.className = `upgrade-card ${gameState.score >= up.cost ? '' : 'locked'}`;
+                card.onclick = () => buy(id);
+                card.innerHTML = `<div><b>${up.name} [Lv ${up.lvl}]</b><br><small>+${format(up.power)} ${up.type==='ppc'?'Tap':'Sec'}</small></div><b>${format(up.cost)}</b>`;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleAutoClicker() {
+            if (gameState.clicks >= 1000) {
+                gameState.autoClicker = !gameState.autoClicker;
+                updateUI();
+            }
+        }
+
+        function save() { localStorage.setItem('yahye_themed_save', JSON.stringify(gameState)); }
+
+        function switchTab(t) {
+            document.getElementById('upgrade-view').style.display = t === 'up' ? 'block' : 'none';
+            document.getElementById('stats-view').style.display = t === 'stats' ? 'block' : 'none';
+            document.getElementById('tab-up').className = t === 'up' ? 'tab-btn active' : 'tab-btn';
+            document.getElementById('tab-stats').className = t === 'stats' ? 'tab-btn active' : 'tab-btn';
+        }
+
+        const saved = localStorage.getItem('yahye_themed_save');
+        if (saved) {
+            const loaded = JSON.parse(saved);
+            Object.assign(gameState, loaded);
+        }
+
+        // Logic Tick (10ms)
+        setInterval(() => {
+            if (gameState.pps > 0) {
+                gameState.score += gameState.pps / 100;
+                gameState.total += gameState.pps / 100;
+            }
+            // Auto click only works if enabled AND 1000+ clicks
+            if (gameState.autoClicker && gameState.clicks >= 1000) {
+                gameState.score += gameState.ppc;
+                gameState.total += gameState.ppc;
+            }
+        }, 10);
+
+        // UI Tick (100ms)
+        setInterval(updateUI, 100);
+        setInterval(save, 10000);
+        updateUI();
+    </script>
+</body>
+</html>
